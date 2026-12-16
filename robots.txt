@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://breaking-the-self.vercel.app/sitemap.xml
