@@ -41,7 +41,7 @@ module.exports = async function handler(req, res) {
   try {
     const upstream = await fetch('https://api.sambanova.ai/v1/chat/completions', {
       method: 'POST',
-      headers: { 'Authorization': 'Bearer ' + process.env.OPENAI_API_KEY, 'Content-Type': 'application/json' },
+      headers: { 'Authorization': 'Bearer ' + process.env.SAMBANOVA_API_KEY, 'Content-Type': 'application/json' },
       body: JSON.stringify({
         model: 'DeepSeek-V3.1',
         messages: [
@@ -60,7 +60,7 @@ module.exports = async function handler(req, res) {
         return res.status(503).json({ error: 'The AI service is temporarily at its usage limit. Please check your SambaNova account or try again later.' });
       }
       if (upstream.status === 401) {
-        return res.status(503).json({ error: 'The OpenAI API key could not be authenticated. Please check OPENAI_API_KEY in Vercel.' });
+        return res.status(503).json({ error: 'The SambaNova API key could not be authenticated. Please check SAMBANOVA_API_KEY in Vercel.' });
       }
       return res.status(502).json({ error: 'The AI service could not complete this reflection. Please try again shortly.' });
     }
