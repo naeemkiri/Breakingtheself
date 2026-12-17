@@ -1,5 +1,5 @@
 // Vercel serverless endpoint for Breaking the Self AI reflection.
-// OPENAI_API_KEY must be configured as a sensitive project environment variable.
+// Configure GROQ_API_KEY as a sensitive project environment variable in Vercel.
 module.exports = async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store, max-age=0');
   res.setHeader('X-Content-Type-Options', 'nosniff');
@@ -7,8 +7,8 @@ module.exports = async function handler(req, res) {
     res.setHeader('Allow', 'POST');
     return res.status(405).json({ error: 'Method not allowed.' });
   }
-  if (!process.env.OPENAI_API_KEY) {
-    return res.status(503).json({ error: 'AI is not configured yet. The site owner needs to add OPENAI_API_KEY in Vercel project settings.' });
+  if (!process.env.GROQ_API_KEY) {
+    return res.status(503).json({ error: 'AI is almost ready. The site owner needs to add a free Groq API key as GROQ_API_KEY in Vercel project settings.' });
   }
   const body = req.body || {};
   const thought = typeof body.thought === 'string' ? body.thought.trim() : '';
@@ -37,23 +37,31 @@ module.exports = async function handler(req, res) {
     'For this request: ' + modeGuide[mode],
     'End with one useful question the user can consider. Keep the response under 350 words.'
   ].join(' ');
-  const input = 'Thought to explore:\n' + thought + (context ? '\n\nPersonal letter meanings or extra context:\n' + context : '');
+  const userMessage = 'Thought to explore:\n' + thought + (context ? '\n\nPersonal letter meanings or extra context:\n' + context : '');
   try {
-    const upstream = await fetch('https://api.openai.com/v1/responses', {
+    const upstream = await fetch('https://api.groq.com/openai/v1/chat/completions', {
       method: 'POST',
-      headers: { 'Authorization': 'Bearer ' + process.env.OPENAI_API_KEY, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ model: 'gpt-6.2-sol', instructions, input, max_output_tokens: 650, store: false })
+      headers: { 'Authorization': 'Bearer ' + process.env.GROQ_API_KEY, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'openai/gpt-oss-20b',
+        messages: [
+          { role: 'system', content: instructions },
+          { role: 'user', content: userMessage }
+        ],
+        max_tokens: 650,
+        temperature: 0.7
+      })
     });
     const result = await upstream.json();
     if (!upstream.ok) {
-      const apiCode = result && result.error && result.error.code;
-      console.error('OpenAI response error:', upstream.status, apiCode);
-      if (apiCode === 'credit_balance_exhausted' || apiCode === 'insufficient_quota') {
-        return res.status(503).json({ error: 'AI reflections are temporarily unavailable because the OpenAI API account has no remaining credits. The site owner needs to add API credits or enable billing, then try again.' });
+      const apiCode = result && result.error && (result.error.code || result.error.type);
+      console.error('Groq response error:', upstream.status, apiCode);
+      if (upstream.status === 429) {
+        return res.status(503).json({ error: 'The free AI service has reached its current usage limit. Please wait a little and try again.' });
       }
       return res.status(502).json({ error: 'The AI service could not complete this reflection. Please try again shortly.' });
     }
-    const reflection = result.output_text || (result.output || []).flatMap(item => item.content || []).filter(item => item.type === 'output_text').map(item => item.text).join('\n');
+    const reflection = result.choices && result.choices[0] && result.choices[0].message && result.choices[0].message.content;
     if (!reflection) return res.status(502).json({ error: 'The AI returned an empty reflection. Please try again.' });
     return res.status(200).json({ reflection });
   } catch (error) {
