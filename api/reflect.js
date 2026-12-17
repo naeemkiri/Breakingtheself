@@ -46,7 +46,11 @@ module.exports = async function handler(req, res) {
     });
     const result = await upstream.json();
     if (!upstream.ok) {
-      console.error('OpenAI response error:', upstream.status, result && result.error && result.error.code);
+      const apiCode = result && result.error && result.error.code;
+      console.error('OpenAI response error:', upstream.status, apiCode);
+      if (apiCode === 'credit_balance_exhausted' || apiCode === 'insufficient_quota') {
+        return res.status(503).json({ error: 'AI reflections are temporarily unavailable because the OpenAI API account has no remaining credits. The site owner needs to add API credits or enable billing, then try again.' });
+      }
       return res.status(502).json({ error: 'The AI service could not complete this reflection. Please try again shortly.' });
     }
     const reflection = result.output_text || (result.output || []).flatMap(item => item.content || []).filter(item => item.type === 'output_text').map(item => item.text).join('\n');
