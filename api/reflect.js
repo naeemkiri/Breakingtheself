@@ -64,8 +64,28 @@ module.exports = async function handler(req, res) {
       }
       return res.status(502).json({ error: 'The AI service could not complete this reflection. Please try again shortly.' });
     }
-    const reflection = result.choices && result.choices[0] && result.choices[0].message && result.choices[0].message.content;
-    if (!reflection) return res.status(502).json({ error: 'The AI returned an empty reflection. Please try again.' });
+    const message = result && result.choices && result.choices[0] && result.choices[0].message;
+    const content = message && message.content;
+    let reflection = '';
+    if (typeof content === 'string') {
+      reflection = content.trim();
+    } else if (Array.isArray(content)) {
+      reflection = content.map(part => {
+        if (typeof part === 'string') return part;
+        if (part && typeof part.text === 'string') return part.text;
+        if (part && typeof part.content === 'string') return part.content;
+        return '';
+      }).filter(Boolean).join('\n').trim();
+    }
+    if (!reflection) {
+      console.error('OpenRouter returned no displayable content:', JSON.stringify({
+        finish_reason: result && result.choices && result.choices[0] && result.choices[0].finish_reason,
+        message_keys: message ? Object.keys(message) : [],
+        content_type: Array.isArray(content) ? 'array' : typeof content,
+        has_reasoning: !!(message && message.reasoning)
+      }));
+      return res.status(502).json({ error: 'The AI provider returned no readable answer. Please try again; if it repeats, the selected free model may be unavailable.' });
+    }
     return res.status(200).json({ reflection });
   } catch (error) {
     console.error('Reflection endpoint error:', error && error.message);
