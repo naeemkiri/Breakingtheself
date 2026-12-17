@@ -1,5 +1,5 @@
 // Vercel serverless endpoint for Breaking the Self AI reflection.
-// Configure SAMBANOVA_API_KEY as a sensitive project environment variable in Vercel.
+// Configure OPENROUTER_API_KEY as a sensitive project environment variable in Vercel.
 module.exports = async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store, max-age=0');
   res.setHeader('X-Content-Type-Options', 'nosniff');
@@ -7,8 +7,8 @@ module.exports = async function handler(req, res) {
     res.setHeader('Allow', 'POST');
     return res.status(405).json({ error: 'Method not allowed.' });
   }
-  if (!process.env.SAMBANOVA_API_KEY) {
-    return res.status(503).json({ error: 'AI is not configured yet. The site owner needs to add SAMBANOVA_API_KEY in Vercel project settings.' });
+  if (!process.env.OPENROUTER_API_KEY) {
+    return res.status(503).json({ error: 'AI is not configured yet. The site owner needs to add OPENROUTER_API_KEY in Vercel project settings.' });
   }
   const body = req.body || {};
   const thought = typeof body.thought === 'string' ? body.thought.trim() : '';
@@ -39,11 +39,11 @@ module.exports = async function handler(req, res) {
   ].join(' ');
   const userMessage = 'Thought to explore:\n' + thought + (context ? '\n\nPersonal letter meanings or extra context:\n' + context : '');
   try {
-    const upstream = await fetch('https://api.sambanova.ai/v1/chat/completions', {
+    const upstream = await fetch('https://openrouter.ai/api/v1/chat/completions', {
       method: 'POST',
-      headers: { 'Authorization': 'Bearer ' + process.env.SAMBANOVA_API_KEY, 'Content-Type': 'application/json' },
+      headers: { 'Authorization': 'Bearer ' + process.env.OPENROUTER_API_KEY, 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        model: 'gpt-oss-120b',
+        model: 'openrouter/free',
         messages: [
           { role: 'system', content: instructions },
           { role: 'user', content: userMessage }
@@ -55,12 +55,12 @@ module.exports = async function handler(req, res) {
     const result = await upstream.json();
     if (!upstream.ok) {
       const apiCode = result && result.error && (result.error.code || result.error.type);
-      console.error('SambaNova response error:', upstream.status, apiCode);
+      console.error('OpenRouter response error:', upstream.status, apiCode);
       if (upstream.status === 429) {
-        return res.status(503).json({ error: 'The AI service is temporarily at its usage limit. Please check your SambaNova account or try again later.' });
+        return res.status(503).json({ error: 'The AI service is temporarily at its usage limit. Please check your OpenRouter account or try again later.' });
       }
       if (upstream.status === 401) {
-        return res.status(503).json({ error: 'The SambaNova API key could not be authenticated. Please check SAMBANOVA_API_KEY in Vercel.' });
+        return res.status(503).json({ error: 'The OpenRouter API key could not be authenticated. Please check OPENROUTER_API_KEY in Vercel.' });
       }
       return res.status(502).json({ error: 'The AI service could not complete this reflection. Please try again shortly.' });
     }
