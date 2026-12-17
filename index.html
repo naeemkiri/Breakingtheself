@@ -210,8 +210,8 @@ function makeMeaningSentence(){
 breakButton.addEventListener('click',()=>{
   const value=thought.value.trim();
   if(!value){thought.focus();prompt.textContent='Write a thought in the box first. Even one short sentence is enough.';breakdown.hidden=true;wordCount.textContent='—';letterCount.textContent='—';return;}
-  const words=value.split(/\\s+/u).filter(Boolean);
-  const letters=[...value].filter(char=>/[\\p{L}\\p{N}]/u.test(char));
+  const words=value.split(/\s+/u).filter(Boolean);
+  const letters=[...value].filter(char=>/[\p{L}\p{N}]/u.test(char));
   activeLetters=[...new Set(letters.map(char=>char.toLocaleUpperCase()))];
   wordCount.textContent=String(words.length);
   letterCount.textContent=String(letters.length);
