@@ -43,7 +43,7 @@ module.exports = async function handler(req, res) {
       method: 'POST',
       headers: { 'Authorization': 'Bearer ' + process.env.SAMBANOVA_API_KEY, 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        model: 'DeepSeek-V3.1',
+        model: 'gpt-oss-120b',
         messages: [
           { role: 'system', content: instructions },
           { role: 'user', content: userMessage }
